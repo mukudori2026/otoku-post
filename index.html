@@ -1,0 +1,364 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>お得ポストメーカー</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#e8873a">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<style>
+* { margin: 0; padding: 0; box-sizing: border-box;}
+body { font-family: "Hiragino Maru Gothic ProN", "Hiragino Sans", "Noto Sans JP", sans-serif; background: #fdf6ec; color: #3d2f23; padding: 16px 14px 40px; max-width: 560px; margin: 0 auto;}
+header { text-align: center; margin-bottom: 14px;}
+header h1 { font-size: 21px;}
+header p { font-size: 12.5px; color: #8a6f52; margin-top: 4px; line-height: 1.6;}
+.panel { background: #fff; border: 2px solid #f0ddc4; border-radius: 16px; padding: 16px; margin-bottom: 14px;}
+.panel h2 { font-size: 15px; color: #c96a1e; margin-bottom: 10px;}
+label.fl { display: block; font-size: 12.5px; font-weight: 700; color: #8a6f52; margin: 10px 0 5px;}
+input[type="text"], input[type="number"], textarea, select { width: 100%; border: 1.5px solid #ecd9c3; border-radius: 10px; padding: 10px 11px; font-size: 15px; font-family: inherit; background: #fffdf9; color: #3d2f23;}
+textarea { line-height: 1.6; resize: vertical;}
+.row2 { display: flex; gap: 8px;}
+.row2 > div { flex: 1;}
+.seg { display: flex; gap: 6px; margin-top: 5px;}
+.seg button { flex: 1; border: 1.5px solid #ecd9c3; background: #fff; border-radius: 8px; padding: 6px 0; font-size: 13px; font-weight: 700; color: #8a6f52; cursor: pointer; font-family: inherit;}
+.seg button.on { background: #e8873a; border-color: #e8873a; color: #fff;}
+.jissitsu { text-align: center; background: #fdecec; border-radius: 12px; padding: 12px; margin-top: 14px;}
+.jissitsu.lbl { font-size: 12.5px; font-weight: 700; color: #c0392b;}
+.jissitsu.val { font-size: 30px; font-weight: 800; color: #c0392b;}
+.jissitsu.detail { font-size: 12px; color: #8a6f52; margin-top: 2px;}
+button.act { width: 100%; border: none; border-radius: 12px; padding: 13px 0; font-size: 15px; font-weight: 700; cursor: pointer; font-family: inherit; margin-top: 10px; background: #e8873a; color: #fff;}
+button.act.sub { background: #fff; color: #c96a1e; border: 2px solid #e8873a;}
+.rowbtns { display: flex; gap: 8px; margin-top: 10px;}
+.rowbtns > * { flex: 1;}
+.rowbtns a,.rowbtns button { display: block; text-align: center; text-decoration: none; border: 2px solid #e8873a; background: #fff; color: #c96a1e; font-size: 14px; font-weight: 700; border-radius: 12px; padding: 11px 0; cursor: pointer; font-family: inherit;}
+.count { font-size: 12px; color: #8a6f52; text-align: right; margin-top: 4px;}
+.count.over { color: #c0392b; font-weight: 700;}
+canvas { width: 100%; border: 1.5px solid #e5e5e5; border-radius: 12px; background: #fff;}
+.hint { font-size: 12px; color: #8a6f52; line-height: 1.6; margin-top: 8px;}
+#toast { position: fixed; left: 50%; bottom: 26px; transform: translateX(-50%) translateY(20px); background: #3d2f23; color: #fff; font-size: 13.5px; padding: 11px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: all.25s; max-width: 92vw; text-align: center; z-index: 50;}
+#toast.show { opacity: 1; transform: translateX(-50%) translateY(0);}
+details { margin-top: 4px;}
+details summary { font-size: 13px; font-weight: 700; color: #8a6f52; cursor: pointer;}
+</style>
+</head>
+<body>
+<header>
+<h1>🏷️ お得ポストメーカー</h1>
+<p>Amazonの商品ページで「共有」→ このアプリを選ぶと、リンクと商品名が入った状態で開きます。<br>価格を入れるだけで、実質価格・投稿文・カード画像ができます。</p>
+</header>
+
+<section class="panel">
+<h2>商品情報</h2>
+<label class="fl" for="inUrl">商品URL または ASIN（共有で自動入力）</label>
+<input type="text" id="inUrl" placeholder="https://www.amazon.co.jp/dp/…">
+<label class="fl" for="inName">商品名</label>
+<textarea id="inName" rows="2" placeholder="商品名"></textarea>
+<div class="row2">
+<div>
+<label class="fl" for="inSeller">販売元（任意）</label>
+<input type="text" id="inSeller" placeholder="例：Amazon 公式">
+</div>
+<div>
+<label class="fl" for="inJan">JANコード（任意）</label>
+<input type="text" id="inJan" inputmode="numeric" placeholder="13桁">
+</div>
+</div>
+<div class="row2">
+<div>
+<label class="fl" for="inStock">在庫</label>
+<select id="inStock">
+<option value="在庫あり">在庫あり</option>
+<option value="残りわずか">残りわずか</option>
+<option value="">表示しない</option>
+</select>
+</div>
+<div>
+<label class="fl" for="inLimit">購入上限（任意）</label>
+<input type="number" id="inLimit" min="0" placeholder="例：3">
+</div>
+</div>
+</section>
+
+<section class="panel">
+<h2>価格</h2>
+<label class="fl" for="inPrice">販売価格（円）</label>
+<input type="number" id="inPrice" min="0" placeholder="例：71440">
+<div class="row2">
+<div>
+<label class="fl" for="inCoupon">クーポン</label>
+<input type="number" id="inCoupon" min="0" placeholder="0">
+<div class="seg" id="segCoupon">
+<button type="button" data-t="yen" class="on">円引き</button>
+<button type="button" data-t="pct">％引き</button>
+</div>
+</div>
+<div>
+<label class="fl" for="inPoint">ポイント還元</label>
+<input type="number" id="inPoint" min="0" placeholder="0">
+<div class="seg" id="segPoint">
+<button type="button" data-t="yen">pt</button>
+<button type="button" data-t="pct" class="on">％</button>
+</div>
+</div>
+</div>
+<div class="jissitsu">
+<div class="lbl">実質価格（目安）</div>
+<div class="val" id="outJissitsu">― 円</div>
+<div class="detail" id="outDetail">価格を入れると計算します</div>
+</div>
+<p class="hint">ポイント還元は販売価格に対する目安で計算します。実際の付与条件は商品ページで確認してください。</p>
+</section>
+
+<section class="panel">
+<h2>投稿文</h2>
+<textarea id="outPost" rows="9"></textarea>
+<div class="count" id="outCount"></div>
+<button class="act" id="btnCopy" type="button">投稿文をコピー</button>
+<div class="rowbtns">
+<a id="btnX" href="https://x.com/intent/tweet" target="_blank" rel="noopener">Xで投稿する</a>
+<button id="btnCardDl" type="button">カード画像を保存</button>
+</div>
+<p class="hint">画像はXの投稿画面で手動で添付してください（リンク付き投稿に画像を付けると目立ちます）。</p>
+</section>
+
+<section class="panel">
+<h2>カード画像</h2>
+<canvas id="card" width="1200" height="860"></canvas>
+</section>
+
+<section class="panel">
+<details>
+<summary>設定：Amazonアソシエイトのタグ</summary>
+<label class="fl" for="inTag">トラッキングID（tag= の後ろ、例：xxxx-22）</label>
+<input type="text" id="inTag" placeholder="未設定なら空のままでOK（ただのリンクになります）">
+<p class="hint">アソシエイトの承認が済んだら、あなたのタグを入れてください。リンクに自動で付きます。タグ自体は投稿で公開されるものなので、ここに入れても秘密にはなりません。</p>
+</details>
+</section>
+
+<div id="toast"></div>
+
+<script>
+/* ===== 純粋関数（テスト対象） ===== */
+function extractAsin(u) {
+const s = String(u || "");
+let m = s.match(/(?:dp|gp\/product|product)\/([A-Z0-9]{10})/i);
+if (m) return m[1].toUpperCase();
+m = s.match(/\/([A-Z0-9]{10})(?:[/?#]|$)/);
+return m? m[1].toUpperCase(): "";
+}
+function findSharedUrl(text, urlParam) {
+if (urlParam && /^https?:\/\//.test(urlParam)) return urlParam;
+const m = String(text || "").match(/https?:\/\/[^\s]+/);
+return m? m[0]: "";
+}
+function cleanSharedTitle(title, text, url) {
+let t = String(title || "").trim();
+if (!t && text) {
+t = String(text).replace(/https?:\/\/[^\s]+/g, "").trim();
+}
+t = t.replace(/\s+/g, " ").replace(/^Amazon\.co\.jp[:：]\s*/i, "").replace(/\s*[:：]\s*Amazon\.co\.jp.*$/i, "").trim();
+return t;
+}
+function buildAffiliateLink(asin, tag) {
+if (!asin) return "";
+return "https://www.amazon.co.jp/dp/" + asin + (tag? "?tag=" + encodeURIComponent(tag): "");
+}
+function calcPrice(f) {
+const price = Math.max(0, Math.floor(Number(f.price) || 0));
+const couponAmt = f.couponType === "pct"
+? Math.floor(price * (Number(f.coupon) || 0) / 100)
+: Math.floor(Number(f.coupon) || 0);
+const pointAmt = f.pointType === "pct"
+? Math.floor(price * (Number(f.point) || 0) / 100)
+: Math.floor(Number(f.point) || 0);
+return { price, couponAmt, pointAmt, jissitsu: Math.max(0, price - couponAmt - pointAmt)};
+}
+function fmt(n) { return Number(n || 0).toLocaleString("ja-JP");}
+function buildPostText(f, c, link) {
+const lines = [];
+lines.push("【PR】" + f.name + "が実質" + fmt(c.jissitsu) + "円！！！");
+if (link) lines.push(link);
+lines.push(f.name);
+lines.push("価格：" + fmt(c.price) + "円");
+if (f.seller) lines.push("販売元：" + f.seller + "・新品");
+const stock = [];
+if (f.stock) stock.push(f.stock);
+if (f.limit) stock.push("購入上限" + f.limit + "点");
+if (stock.length) lines.push(stock.join("・"));
+if (f.jan) lines.push("JAN：" + f.jan);
+return lines.join("\n");
+}
+function weightedLength(text, link) {
+if (!link) return text.length;
+return text.replace(link, "x".repeat(23)).length;
+}
+</script>
+<script>
+/* ===== 画面まわり ===== */
+const $ = id => document.getElementById(id);
+const state = { couponType: "yen", pointType: "pct"};
+let toastTimer = null;
+function toast(msg) {
+const t = $("toast");
+t.textContent = msg;
+t.classList.add("show");
+clearTimeout(toastTimer);
+toastTimer = setTimeout(() => t.classList.remove("show"), 2400);
+}
+function readForm() {
+return {
+url: $("inUrl").value.trim(),
+name: $("inName").value.trim(),
+seller: $("inSeller").value.trim(),
+jan: $("inJan").value.trim(),
+stock: $("inStock").value,
+limit: $("inLimit").value.trim(),
+price: $("inPrice").value,
+coupon: $("inCoupon").value,
+couponType: state.couponType,
+point: $("inPoint").value,
+pointType: state.pointType
+};
+}
+function wrapText(ctx, text, maxWidth) {
+const out = [];
+let line = "";
+for (const ch of String(text)) {
+const test = line + ch;
+if (ctx.measureText(test).width > maxWidth && line) { out.push(line); line = ch;}
+else line = test;
+}
+if (line) out.push(line);
+return out;
+}
+function drawCard(f, c) {
+const cv = $("card");
+const ctx = cv.getContext("2d");
+const W = cv.width, H = cv.height;
+ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, W, H);
+ctx.strokeStyle = "#d9d9d9"; ctx.lineWidth = 3; ctx.strokeRect(6, 6, W - 12, H - 12);
+ctx.textBaseline = "top";
+// ヘッダー
+ctx.fillStyle = "#1a6fb5";
+ctx.font = "700 34px sans-serif";
+ctx.fillText(f.seller? "Amazon（" + f.seller + "・新品）": "Amazon", 56, 48);
+ctx.fillStyle = "#222222";
+ctx.font = "700 46px sans-serif";
+const nameLines = wrapText(ctx, f.name || "商品名", W - 112).slice(0, 2);
+nameLines.forEach((ln, i) => ctx.fillText(ln, 56, 104 + i * 58));
+const rowsY = 104 + nameLines.length * 58 + 26;
+ctx.strokeStyle = "#e5e5e5"; ctx.lineWidth = 2;
+ctx.beginPath(); ctx.moveTo(56, rowsY); ctx.lineTo(W - 56, rowsY); ctx.stroke();
+// 明細
+const rows = [
+["販売価格", fmt(c.price) + "円", "#666666", "#222222"],
+["クーポン", c.couponAmt? "−" + fmt(c.couponAmt) + "円": "なし", "#666666", "#222222"],
+["ポイント還元", c.pointAmt? "−" + fmt(c.pointAmt) + "円": "―", "#666666", "#222222"]
+];
+ctx.font = "400 36px sans-serif";
+rows.forEach((r, i) => {
+const y = rowsY + 30 + i * 62;
+ctx.fillStyle = r[2]; ctx.textAlign = "left"; ctx.fillText(r[0], 56, y);
+ctx.fillStyle = r[3]; ctx.textAlign = "right"; ctx.fillText(r[1], W - 56, y);
+});
+ctx.textAlign = "left";
+// 実質価格
+const jy = rowsY + 30 + rows.length * 62 + 16;
+ctx.fillStyle = "#fdecec";
+ctx.fillRect(36, jy, W - 72, 118);
+ctx.fillStyle = "#c0392b";
+ctx.font = "700 40px sans-serif";
+ctx.fillText("実質価格", 56, jy + 38);
+ctx.font = "800 68px sans-serif";
+ctx.textAlign = "right";
+ctx.fillText(fmt(c.jissitsu) + "円", W - 56, jy + 24);
+ctx.textAlign = "left";
+// フッター
+const foot = [];
+if (f.jan) foot.push("JAN " + f.jan);
+if (f.stock) foot.push(f.stock);
+if (f.limit) foot.push("上限" + f.limit + "点");
+ctx.fillStyle = "#888888";
+ctx.font = "400 30px sans-serif";
+ctx.fillText(foot.join("　"), 56, jy + 146);
+}
+function refresh() {
+const f = readForm();
+const c = calcPrice(f);
+const asin = extractAsin(f.url);
+const tag = $("inTag").value.trim();
+const link = buildAffiliateLink(asin, tag);
+$("outJissitsu").textContent = f.price? fmt(c.jissitsu) + " 円": "― 円";
+$("outDetail").textContent = f.price
+? "販売価格 " + fmt(c.price) + "円 − クーポン " + fmt(c.couponAmt) + "円 − ポイント " + fmt(c.pointAmt) + "円"
+: "価格を入れると計算します";
+const post = f.name? buildPostText(f, c, link): "";
+$("outPost").value = post;
+const len = weightedLength(post, link);
+const cnt = $("outCount");
+cnt.textContent = post? "約" + len + " / 280文字" + (asin? "": "（ASINが取れていません：URLを確認）"): "";
+cnt.classList.toggle("over", len > 280);
+$("btnX").href = "https://x.com/intent/tweet?text=" + encodeURIComponent(post);
+drawCard(f, c);
+}
+function segWire(id, key) {
+$(id).querySelectorAll("button").forEach(b => {
+b.addEventListener("click", () => {
+state[key] = b.dataset.t;
+$(id).querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b));
+refresh();
+});
+});
+}
+segWire("segCoupon", "couponType");
+segWire("segPoint", "pointType");
+["inUrl", "inName", "inSeller", "inJan", "inStock", "inLimit", "inPrice", "inCoupon", "inPoint", "inTag"].forEach(id => {
+$(id).addEventListener("input", refresh);
+$(id).addEventListener("change", refresh);
+});
+$("inTag").value = localStorage.getItem("otoku_tag") || "";
+$("inTag").addEventListener("input", () => localStorage.setItem("otoku_tag", $("inTag").value.trim()));
+async function copyText(t) {
+try { await navigator.clipboard.writeText(t); return true;}
+catch (e) {
+const ta = document.createElement("textarea");
+ta.value = t; ta.style.position = "fixed"; ta.style.opacity = "0";
+document.body.appendChild(ta); ta.select();
+let ok = false;
+try { ok = document.execCommand("copy");} catch (e2) {}
+ta.remove(); return ok;
+}
+}
+$("btnCopy").addEventListener("click", async () => {
+const t = $("outPost").value;
+if (!t) { toast("先に商品名と価格を入れてね"); return;}
+toast(await copyText(t)? "投稿文をコピーしました": "コピーできませんでした");
+});
+$("btnCardDl").addEventListener("click", () => {
+const a = document.createElement("a");
+a.download = "otoku_card.png";
+a.href = $("card").toDataURL("image/png");
+a.click();
+toast("カード画像を保存しました。Xの投稿画面で添付してね");
+});
+/* 共有ターゲット：?title=&text=&url= を受け取る */
+(function initShare() {
+const p = new URLSearchParams(location.search);
+const title = p.get("title") || "";
+const text = p.get("text") || "";
+const urlParam = p.get("url") || "";
+const url = findSharedUrl(text, urlParam);
+if (url) $("inUrl").value = url;
+const name = cleanSharedTitle(title, text, url);
+if (name) $("inName").value = name;
+if (url || name) toast("共有された商品を受け取りました");
+history.replaceState(null, "", location.pathname);
+})();
+refresh();
+if ("serviceWorker" in navigator) {
+navigator.serviceWorker.register("sw.js").catch(() => {});
+}
+</script>
+</body>
+</html>
